@@ -28,6 +28,15 @@ class KamulogApp extends ConsumerWidget {
       // Tema
       theme: AppTheme.lightTheme,
 
+      // Global: Herhangi bir yere dokununca klavyeyi kapat
+      builder: (context, child) {
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+          child: child,
+        );
+      },
+
       // Yönlendirme
       routerConfig: router,
     );

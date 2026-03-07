@@ -195,12 +195,16 @@ class _BecayisDetailScreenState extends ConsumerState<BecayisDetailScreen> {
                     icon: const Icon(Icons.message_rounded),
                     label: const Text('İlan Sahibine Mesaj Gönder'),
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Mesajlaşma modülü hazırlanıyor... 🚧'),
-                          backgroundColor: AppColors.info,
-                        ),
-                      );
+                      if (ad.owner != null) {
+                        context.pushNamed(
+                          'chat-detail',
+                          queryParameters: {
+                            'conversationId': 'new_${ad.owner!.id}',
+                            'userName': ad.owner!.displayName,
+                            'userId': ad.owner!.id,
+                          },
+                        );
+                      }
                     },
                   ),
                 ),

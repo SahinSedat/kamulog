@@ -11,11 +11,23 @@ import '../../../becayis/presentation/providers/becayis_provider.dart';
 ///
 /// Admin paneliyle senkronize okuma ekranı.
 /// Jeton, Premium durumu ve kayıt tarihi SADECE OKUNABİLİR.
-class ProfileScreen extends ConsumerWidget {
+class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends ConsumerState<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    // Profil ekranı açıldığında sunucudan tazele (jeton, premium vb.)
+    Future.microtask(() => ref.read(authProvider.notifier).refreshProfile());
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final user = ref.watch(authProvider).currentUser;
     final theme = Theme.of(context);
 
@@ -46,6 +58,17 @@ class ProfileScreen extends ConsumerWidget {
               title: 'Bilgilerim',
               subtitle: 'Kişisel ve çalışma bilgilerinizi görüntüleyin',
               onTap: () => context.push('/profile/edit'),
+            ),
+
+            const SizedBox(height: 12),
+
+            // ── Mesajlarım ─────────────────────────────
+            _ActionCard(
+              icon: Icons.chat_bubble_outline_rounded,
+              color: AppColors.secondary,
+              title: 'Mesajlarım',
+              subtitle: 'Sohbetlerinizi görüntüleyin',
+              onTap: () => context.push('/chat'),
             ),
 
             const SizedBox(height: 12),

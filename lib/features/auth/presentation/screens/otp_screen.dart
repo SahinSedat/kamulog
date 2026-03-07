@@ -32,7 +32,8 @@ class OtpScreen extends ConsumerStatefulWidget {
   ConsumerState<OtpScreen> createState() => _OtpScreenState();
 }
 
-class _OtpScreenState extends ConsumerState<OtpScreen> {
+class _OtpScreenState extends ConsumerState<OtpScreen>
+    with WidgetsBindingObserver {
   final List<TextEditingController> _controllers = List.generate(
     6,
     (_) => TextEditingController(),
@@ -46,6 +47,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _startTimer();
     // İlk kutuya odaklan.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -54,7 +56,25 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // WhatsApp/email'den geri dönünce klavyeyi aç
+    if (state == AppLifecycleState.resumed) {
+      Future.delayed(const Duration(milliseconds: 300), () {
+        if (!mounted) return;
+        // İlk boş kutuya odaklan
+        for (int i = 0; i < 6; i++) {
+          if (_controllers[i].text.isEmpty) {
+            _focusNodes[i].requestFocus();
+            return;
+          }
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     for (final c in _controllers) {
       c.dispose();

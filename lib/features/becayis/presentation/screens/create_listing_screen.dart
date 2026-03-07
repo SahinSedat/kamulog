@@ -644,16 +644,34 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
     setState(() => _isSubmitting = false);
 
     if (ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            '✅ İlanınız başarıyla oluşturuldu! Admin onayından sonra yayınlanacaktır.',
+      // Dialog ile bildirim — SnackBar pop() ile kayboluyordu
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-          backgroundColor: AppColors.success,
-          duration: Duration(seconds: 4),
+          icon: const Icon(
+            Icons.check_circle,
+            color: AppColors.success,
+            size: 48,
+          ),
+          title: const Text('İlan Gönderildi!'),
+          content: const Text(
+            'İlanınız başarıyla oluşturuldu ve admin onayına gönderildi.\n\n'
+            'Onaylandıktan sonra ilanınız yayınlanacaktır.',
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tamam'),
+            ),
+          ],
         ),
       );
-      context.pop();
+      if (mounted) context.pop();
     } else {
       final error = ref.read(becayisProvider).error;
       ScaffoldMessenger.of(context).showSnackBar(

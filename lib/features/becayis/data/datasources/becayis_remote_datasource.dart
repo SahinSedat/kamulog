@@ -132,29 +132,27 @@ class BecayisRemoteDataSource {
 
   // ── 5. Kullanıcının Kendi İlanları ───────────────────────
 
-  /// Tüm ilanları çeker ve `owner.id == userId` olanları filtreler.
+  /// Kullanıcının kendi ilanlarını sunucudan çeker (tüm statüler dahil).
   Future<List<BecayisAd>> getMyListings(String userId) async {
     final response = await _apiClient.get(
       ApiEndpoints.publicBecayis,
-      queryParameters: {'pageSize': '100'},
+      queryParameters: {'ownerId': userId, 'limit': '100'},
     );
 
     final data = response.data;
-    List<BecayisAd> allAds = [];
 
     if (data is Map<String, dynamic>) {
       final items = data['ads'] ?? data['listings'] ?? data['data'] ?? [];
-      allAds = (items as List)
+      return (items as List)
           .map((e) => BecayisAd.fromJson(e as Map<String, dynamic>))
           .toList();
     } else if (data is List) {
-      allAds = data
+      return data
           .map((e) => BecayisAd.fromJson(e as Map<String, dynamic>))
           .toList();
     }
 
-    // Sadece kullanıcının kendi ilanlarını filtrele
-    return allAds.where((ad) => ad.owner?.id == userId).toList();
+    return [];
   }
 
   // ── 5. Favoriye Ekle/Çıkar ────────────────────────────────

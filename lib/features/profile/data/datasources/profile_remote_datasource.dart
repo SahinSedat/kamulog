@@ -32,6 +32,11 @@ class ProfileRemoteDataSource {
     'title',
     'tcKimlik',
     'yearsWorking',
+    'hizmetSinifi',
+    'unvan',
+    'istihdamTuru',
+    'atamaYontemi',
+    'isAriyor',
     'kvkkAccepted',
     'userAgreementAccepted',
   };

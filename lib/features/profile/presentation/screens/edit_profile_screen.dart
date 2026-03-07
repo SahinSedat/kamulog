@@ -242,13 +242,32 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     if (!mounted) return;
 
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profil güncellendi.'),
-          backgroundColor: AppColors.success,
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          icon: const Icon(
+            Icons.check_circle,
+            color: AppColors.success,
+            size: 48,
+          ),
+          title: const Text('Bilgileriniz Kaydedildi!'),
+          content: const Text(
+            'Profil bilgileriniz başarıyla güncellendi.',
+            textAlign: TextAlign.center,
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tamam'),
+            ),
+          ],
         ),
       );
-      context.pop();
+      if (mounted) context.pop();
     }
   }
 
@@ -389,7 +408,6 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 'Kurum Adı',
                 Icons.business_outlined,
               ),
-              _buildTextField(_titleC, 'Unvan', Icons.work_outline),
               _buildDropdown(theme),
 
               // ── Bakanlık / Kurum (Sunucudan) ───────────
@@ -660,9 +678,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   }
 
   Widget _buildDropdown(ThemeData theme) {
-    // DB'den gelen değer küçük harf olabilir — normalize et
-    const validValues = ['MEMUR', 'ISCI', 'SOZLESMELI'];
-    final normalizedValue = _selectedEmploymentType?.toUpperCase();
+    // Değerler küçük harf — admin panel & DB ile uyumlu
+    const validValues = ['memur', 'isci', 'sozlesmeli'];
+    final normalizedValue = _selectedEmploymentType?.toLowerCase();
     final safeValue = validValues.contains(normalizedValue)
         ? normalizedValue
         : null;
@@ -677,9 +695,9 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           prefixIcon: Icon(Icons.badge_outlined, size: 20),
         ),
         items: const [
-          DropdownMenuItem(value: 'MEMUR', child: Text('Memur')),
-          DropdownMenuItem(value: 'ISCI', child: Text('İşçi')),
-          DropdownMenuItem(value: 'SOZLESMELI', child: Text('Sözleşmeli')),
+          DropdownMenuItem(value: 'memur', child: Text('Memur')),
+          DropdownMenuItem(value: 'isci', child: Text('İşçi')),
+          DropdownMenuItem(value: 'sozlesmeli', child: Text('Sözleşmeli')),
         ],
         onChanged: (val) => setState(() => _selectedEmploymentType = val),
       ),

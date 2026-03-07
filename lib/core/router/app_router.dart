@@ -18,6 +18,8 @@ import '../../features/profile/presentation/screens/change_contact_screen.dart';
 import '../../features/profile/presentation/screens/favorites_screen.dart';
 import '../../features/profile/presentation/screens/my_listings_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
+import '../../features/chat/presentation/screens/chat_list_screen.dart';
+import '../../features/chat/presentation/screens/chat_detail_screen.dart';
 import '../theme/app_colors.dart';
 
 /// Kamulog V2 — Uygulama yönlendirici.
@@ -145,6 +147,30 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final ad = state.extra as BecayisAd;
           return EditListingScreen(ad: ad);
+        },
+      ),
+
+      // ── Mesajlar ────────────────────────────────────────
+      GoRoute(
+        path: '/chat',
+        name: 'chat',
+        builder: (context, state) => const ChatListScreen(),
+      ),
+
+      // ── Sohbet Detay ────────────────────────────────────
+      GoRoute(
+        path: '/chat/detail',
+        name: 'chat-detail',
+        builder: (context, state) {
+          final conversationId =
+              state.uri.queryParameters['conversationId'] ?? '';
+          final userName = state.uri.queryParameters['userName'] ?? 'Kullanıcı';
+          final userId = state.uri.queryParameters['userId'] ?? '';
+          return ChatDetailScreen(
+            conversationId: conversationId,
+            userName: userName,
+            userId: userId,
+          );
         },
       ),
     ],

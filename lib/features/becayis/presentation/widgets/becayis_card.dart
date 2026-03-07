@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/premium_avatar.dart';
@@ -76,7 +77,7 @@ class BecayisCard extends StatelessWidget {
             const SizedBox(height: 8),
 
             // ── 5. Alt: Rol Badge + Kaydet + Mesaj ─────
-            _buildFooter(theme),
+            _buildFooter(context, theme),
           ],
         ),
       ),
@@ -157,6 +158,29 @@ class BecayisCard extends StatelessWidget {
               ],
             ),
           ),
+
+        // Durum Badge (pending, pending_edit, removed)
+        if (ad.status != 'published') ...[
+          if (ad.isPremium) const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: _statusColor(ad.status).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(
+                color: _statusColor(ad.status).withValues(alpha: 0.4),
+              ),
+            ),
+            child: Text(
+              _statusLabel(ad.status),
+              style: TextStyle(
+                color: _statusColor(ad.status),
+                fontWeight: FontWeight.w700,
+                fontSize: 10,
+              ),
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -255,7 +279,7 @@ class BecayisCard extends StatelessWidget {
 
   // ── Alt satır ─────────────────────────────────────────────
 
-  Widget _buildFooter(ThemeData theme) {
+  Widget _buildFooter(BuildContext context, ThemeData theme) {
     return Row(
       children: [
         // Rol badge
@@ -337,7 +361,18 @@ class BecayisCard extends StatelessWidget {
 
         // Mesaj
         GestureDetector(
-          onTap: () {},
+          onTap: () {
+            if (ad.owner != null) {
+              context.pushNamed(
+                'chat-detail',
+                queryParameters: {
+                  'conversationId': 'new_${ad.owner!.id}',
+                  'userName': ad.owner!.displayName,
+                  'userId': ad.owner!.id,
+                },
+              );
+            }
+          },
           child: Icon(
             Icons.chat_bubble_outline_rounded,
             size: 20,
@@ -373,5 +408,31 @@ class BecayisCard extends StatelessWidget {
     if (diff.inDays < 30) return '${diff.inDays} gün önce';
     if (diff.inDays < 365) return '${(diff.inDays / 30).floor()} ay önce';
     return '${(diff.inDays / 365).floor()} yıl önce';
+  }
+
+  Color _statusColor(String status) {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return Colors.orange;
+      case 'pending_edit':
+        return Colors.blue;
+      case 'removed':
+        return Colors.red;
+      default:
+        return Colors.grey;
+    }
+  }
+
+  String _statusLabel(String status) {
+    switch (status.toLowerCase()) {
+      case 'pending':
+        return '⏳ Onay Bekliyor';
+      case 'pending_edit':
+        return '✏️ Düzenleme Bekliyor';
+      case 'removed':
+        return '🚫 Kaldırıldı';
+      default:
+        return status;
+    }
   }
 }

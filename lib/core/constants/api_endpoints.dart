@@ -37,4 +37,12 @@ abstract final class ApiEndpoints {
   static const String institutions = '/api/institutions';
   static const String notifications = '/api/notifications';
   static const String subscriptionPlans = '/api/subscriptions/plans';
+
+  // ─── Chat Modülü ──────────────────────────────────────────
+  static const String chatConversations = '/api/chat/conversations';
+  static String chatMessages(String convId) =>
+      '/api/chat/conversations/$convId/messages';
+  static String chatMarkRead(String convId) =>
+      '/api/chat/conversations/$convId/read';
+  static const String chatReport = '/api/chat/report';
 }
