@@ -6,6 +6,7 @@ import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/otp_screen.dart';
 import '../../features/becayis/domain/entities/becayis_ad.dart';
+import '../../features/becayis/presentation/providers/becayis_provider.dart';
 import '../../features/becayis/presentation/screens/becayis_detail_screen.dart';
 import '../../features/becayis/presentation/screens/becayis_entry_screen.dart';
 import '../../features/becayis/presentation/screens/becayis_list_screen.dart';
@@ -189,12 +190,20 @@ class _SplashScreenState extends ConsumerState<_SplashScreen>
   Future<void> _checkAuth() async {
     await ref.read(authProvider.notifier).checkAuthStatus();
 
-    // Minimum splash süresi
-    await Future.delayed(const Duration(milliseconds: 2000));
+    // Kullanıcı giriş yapmışsa becayiş ilanlarını splash sırasında yükle
+    final isAuthed = ref.read(authProvider).isAuthenticated;
+    if (isAuthed) {
+      // Splash animasyonu sırasında paralel yükleme
+      await Future.wait<void>([
+        Future<void>.delayed(const Duration(milliseconds: 2000)),
+        ref.read(becayisProvider.notifier).loadAds(),
+      ]);
+    } else {
+      await Future.delayed(const Duration(milliseconds: 2000));
+    }
 
     if (!mounted) return;
 
-    final isAuthed = ref.read(authProvider).isAuthenticated;
     if (isAuthed) {
       context.go('/');
     } else {

@@ -73,6 +73,102 @@ class _BecayisListScreenState extends ConsumerState<BecayisListScreen> {
     return 'Becayiş İlanları';
   }
 
+  void _showCreateOptions(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        final theme = Theme.of(ctx);
+        return Container(
+          margin: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: theme.scaffoldBackgroundColor,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade400,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                'Ne yapmak istiyorsunuz?',
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 16),
+              _buildOptionTile(
+                icon: Icons.edit_note_rounded,
+                label: 'İlan Ver',
+                subtitle: 'Yeni becayiş ilanı oluşturun',
+                color: AppColors.secondary,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  context.push('/becayis/create');
+                },
+              ),
+              const Divider(height: 1, indent: 60),
+              _buildOptionTile(
+                icon: Icons.auto_awesome_rounded,
+                label: 'Yapay Zeka Analizi',
+                subtitle: 'İlanlarınızı yapay zeka ile analiz edin',
+                color: Colors.deepPurple,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Yapay Zeka Analizi yakında aktif olacak!'),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildOptionTile({
+    required IconData icon,
+    required String label,
+    required String subtitle,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      leading: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Icon(icon, color: color, size: 24),
+      ),
+      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Text(
+        subtitle,
+        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+      ),
+      trailing: Icon(
+        Icons.arrow_forward_ios_rounded,
+        size: 16,
+        color: Colors.grey.shade400,
+      ),
+      onTap: onTap,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(becayisProvider);
@@ -96,15 +192,11 @@ class _BecayisListScreenState extends ConsumerState<BecayisListScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/becayis/create'),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _showCreateOptions(context),
         backgroundColor: AppColors.secondary,
         foregroundColor: Colors.white,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'İlan Ver',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+        child: const Icon(Icons.add_rounded, size: 28),
       ),
       body: Column(
         children: [

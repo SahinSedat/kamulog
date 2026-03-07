@@ -19,6 +19,10 @@ class UserModel {
     this.employmentType,
     this.title,
     this.institutionName,
+    this.hizmetSinifi,
+    this.unvan,
+    this.istihdamTuru,
+    this.atamaYontemi,
     this.credits = 20,
     this.isPremium = false,
     this.premiumUntil,
@@ -63,6 +67,12 @@ class UserModel {
   final String? title;
   final String? institutionName;
   final int? yearsWorking;
+
+  // ─── Bilgilerim — Personel Bilgileri ─────────────────────
+  final String? hizmetSinifi;
+  final String? unvan;
+  final String? istihdamTuru;
+  final String? atamaYontemi;
 
   // ─── Adres ──────────────────────────────────────────────────
   final String? city;
@@ -116,6 +126,10 @@ class UserModel {
       employmentType: json['employmentType'] as String?,
       title: json['title'] as String?,
       institutionName: json['institutionName'] as String?,
+      hizmetSinifi: json['hizmetSinifi'] as String?,
+      unvan: json['unvan'] as String?,
+      istihdamTuru: json['istihdamTuru'] as String?,
+      atamaYontemi: json['atamaYontemi'] as String?,
       credits: json['credits'] as int? ?? 20,
       isPremium: json['isPremium'] as bool? ?? false,
       premiumUntil: _parseDate(json['premiumUntil']),
@@ -152,6 +166,10 @@ class UserModel {
       'employmentType': employmentType,
       'title': title,
       'institutionName': institutionName,
+      'hizmetSinifi': hizmetSinifi,
+      'unvan': unvan,
+      'istihdamTuru': istihdamTuru,
+      'atamaYontemi': atamaYontemi,
       'credits': credits,
       'isPremium': isPremium,
       'premiumUntil': premiumUntil?.toIso8601String(),
@@ -178,6 +196,10 @@ class UserModel {
     String? employmentType,
     String? title,
     String? institutionName,
+    String? hizmetSinifi,
+    String? unvan,
+    String? istihdamTuru,
+    String? atamaYontemi,
     int? credits,
     bool? isPremium,
     String? city,
@@ -204,6 +226,10 @@ class UserModel {
       employmentType: employmentType ?? this.employmentType,
       title: title ?? this.title,
       institutionName: institutionName ?? this.institutionName,
+      hizmetSinifi: hizmetSinifi ?? this.hizmetSinifi,
+      unvan: unvan ?? this.unvan,
+      istihdamTuru: istihdamTuru ?? this.istihdamTuru,
+      atamaYontemi: atamaYontemi ?? this.atamaYontemi,
       credits: credits ?? this.credits,
       isPremium: isPremium ?? this.isPremium,
       premiumUntil: premiumUntil,

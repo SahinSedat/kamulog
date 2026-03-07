@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/premium_avatar.dart';
+import '../../domain/entities/becayis_ad.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/becayis_provider.dart';
 
@@ -98,6 +99,14 @@ class _BecayisDetailScreenState extends ConsumerState<BecayisDetailScreen> {
                   ref.read(becayisProvider.notifier).loadDetail(ad.id);
                 }
               },
+            ),
+          // Sil butonu — sadece ilan sahibi görür
+          if (ad != null &&
+              ad.owner?.id == ref.read(authProvider).currentUser?.id)
+            IconButton(
+              icon: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+              tooltip: 'İlanı Sil',
+              onPressed: () => _showDeleteDialog(context, ad),
             ),
         ],
       ),
@@ -325,6 +334,80 @@ class _BecayisDetailScreenState extends ConsumerState<BecayisDetailScreen> {
   String _formatDate(DateTime? date) {
     if (date == null) return '-';
     return DateFormat('dd.MM.yyyy HH:mm').format(date);
+  }
+
+  /// İlan silme onay dialog'u.
+  void _showDeleteDialog(BuildContext context, BecayisAd ad) {
+    final reasonC = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Row(
+          children: [
+            Icon(Icons.delete_forever, color: Colors.red, size: 28),
+            SizedBox(width: 8),
+            Text('İlanı Sil'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Bu işlemi geri alamazsınız. İlanınız kalıcı olarak kaldırılacaktır.',
+              style: TextStyle(fontSize: 14),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: reasonC,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                hintText: 'Silme gerekçesi (opsiyonel)',
+                border: OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('İptal'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final reason = reasonC.text.trim().isNotEmpty
+                  ? reasonC.text.trim()
+                  : 'Kullanıcı tarafından silindi';
+              final ok = await ref
+                  .read(becayisProvider.notifier)
+                  .removeListing(ad.id, reason);
+              if (!mounted) return;
+              if (ok) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('İlan başarıyla silindi.'),
+                    backgroundColor: AppColors.success,
+                  ),
+                );
+                context.pop();
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      ref.read(becayisProvider).error ?? 'İlan silinemedi.',
+                    ),
+                    backgroundColor: AppColors.error,
+                  ),
+                );
+              }
+            },
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
   }
 }
 

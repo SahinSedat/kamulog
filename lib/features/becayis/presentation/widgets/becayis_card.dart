@@ -29,8 +29,8 @@ class BecayisCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(16),
+        margin: const EdgeInsets.only(bottom: 10),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
@@ -49,32 +49,31 @@ class BecayisCard extends StatelessWidget {
             // ── 1. Üst: Avatar + İsim + Tarih + VIP ───
             _buildHeader(theme),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
 
             // ── 2. Başlık ──────────────────────────────
             Text(
               ad.title,
-              style: theme.textTheme.bodyLarge?.copyWith(
+              style: theme.textTheme.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: AppColors.textPrimary,
                 height: 1.3,
               ),
-              maxLines: 2,
+              maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
 
-            const SizedBox(height: 14),
+            const SizedBox(height: 8),
 
             // ── 3. Şehir → Şehir Geçişi ───────────────
             _buildRouteRow(theme),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
 
-            // ── 4. Kurum + Branş ───────────────────────
-            if (ad.institution?.name != null || ad.branch != null)
-              _buildMetaRow(theme),
+            // ── 4. Ünvan + Kurum + Atama Yöntemi ───────
+            _buildMetaRow(theme),
 
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
 
             // ── 5. Alt: Rol Badge + Kaydet + Mesaj ─────
             _buildFooter(theme),
@@ -179,57 +178,38 @@ class BecayisCard extends StatelessWidget {
   // ── Şehir Geçişi ──────────────────────────────────────────
 
   Widget _buildRouteRow(ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 0),
-      child: Row(
-        children: [
-          // Mevcut şehir
-          const Icon(Icons.location_on, size: 18, color: Colors.redAccent),
-          const SizedBox(width: 4),
-          Text(
-            ad.currentCity ?? '?',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+    return Row(
+      children: [
+        // Mevcut şehir
+        const Icon(Icons.location_on, size: 16, color: Colors.redAccent),
+        const SizedBox(width: 3),
+        Text(
+          ad.currentCity ?? '?',
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
+        ),
 
-          // Ok
-          Expanded(
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Container(
-                  width: 30,
-                  height: 1,
-                  color: AppColors.textHint.withValues(alpha: 0.3),
-                ),
-                const SizedBox(width: 4),
-                Icon(
-                  Icons.swap_horiz_rounded,
-                  size: 22,
-                  color: AppColors.textHint,
-                ),
-                const SizedBox(width: 4),
-                Container(
-                  width: 30,
-                  height: 1,
-                  color: AppColors.textHint.withValues(alpha: 0.3),
-                ),
-              ],
-            ),
+        // Ok
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Icon(
+            Icons.swap_horiz_rounded,
+            size: 18,
+            color: AppColors.textHint,
           ),
+        ),
 
-          // Hedef şehir
-          Text(
-            ad.targetCity ?? '?',
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+        // Hedef şehir
+        Text(
+          ad.targetCity ?? '?',
+          style: theme.textTheme.bodySmall?.copyWith(
+            fontWeight: FontWeight.w600,
           ),
-          const SizedBox(width: 4),
-          const Icon(Icons.flag_rounded, size: 18, color: AppColors.success),
-        ],
-      ),
+        ),
+        const SizedBox(width: 3),
+        const Icon(Icons.flag_rounded, size: 16, color: AppColors.success),
+      ],
     );
   }
 
@@ -237,19 +217,33 @@ class BecayisCard extends StatelessWidget {
 
   Widget _buildMetaRow(ThemeData theme) {
     final parts = <String>[];
+    // Önce ünvan (owner'dan veya branch'ten)
+    final ownerUnvan = ad.owner?.unvan;
+    if (ownerUnvan != null && ownerUnvan.isNotEmpty) {
+      parts.add(ownerUnvan);
+    } else if (ad.branch != null && ad.branch!.isNotEmpty) {
+      parts.add(ad.branch!);
+    }
+    // Kurum
     if (ad.institution?.name != null) parts.add(ad.institution!.name!);
-    if (ad.branch != null) parts.add(ad.branch!);
+    // Atama yöntemi
+    final atamaYontemi = ad.owner?.atamaYontemi ?? ad.assignmentMethod;
+    if (atamaYontemi != null && atamaYontemi.isNotEmpty) {
+      parts.add(atamaYontemi);
+    }
+
+    if (parts.isEmpty) return const SizedBox.shrink();
 
     return Row(
       children: [
-        Icon(Icons.business_rounded, size: 14, color: AppColors.textHint),
-        const SizedBox(width: 6),
+        Icon(Icons.info_outline_rounded, size: 13, color: AppColors.textHint),
+        const SizedBox(width: 4),
         Expanded(
           child: Text(
             parts.join(' · '),
-            style: theme.textTheme.bodySmall?.copyWith(
+            style: theme.textTheme.labelSmall?.copyWith(
               color: AppColors.textSecondary,
-              fontSize: 12,
+              fontSize: 11,
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,

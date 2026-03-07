@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 
+import '../../../../core/constants/work_info_data.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/city_selector.dart';
 import '../../../../core/widgets/premium_avatar.dart';
@@ -38,6 +40,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late final TextEditingController _yearsWorkingC;
 
   String? _selectedEmploymentType;
+  String? _selectedHizmetSinifi;
+  String? _selectedUnvan;
+  String? _selectedIstihdamTuru;
+  String? _selectedAtamaYontemi;
   bool _kvkkAccepted = false;
   bool _userAgreementAccepted = false;
 
@@ -59,6 +65,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       text: user?.yearsWorking != null ? user!.yearsWorking.toString() : '',
     );
     _selectedEmploymentType = user?.employmentType;
+    _selectedHizmetSinifi = user?.hizmetSinifi;
+    _selectedUnvan = user?.unvan;
+    _selectedIstihdamTuru = user?.istihdamTuru;
+    _selectedAtamaYontemi = user?.atamaYontemi;
     _kvkkAccepted = user?.kvkkAccepted ?? false;
     _userAgreementAccepted = user?.userAgreementAccepted ?? false;
   }
@@ -185,6 +195,10 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       'tcKimlik': _tcKimlikC.text.trim(),
       if (_selectedEmploymentType != null)
         'employmentType': _selectedEmploymentType,
+      if (_selectedHizmetSinifi != null) 'hizmetSinifi': _selectedHizmetSinifi,
+      if (_selectedUnvan != null) 'unvan': _selectedUnvan,
+      if (_selectedIstihdamTuru != null) 'istihdamTuru': _selectedIstihdamTuru,
+      if (_selectedAtamaYontemi != null) 'atamaYontemi': _selectedAtamaYontemi,
       if (_yearsWorkingC.text.trim().isNotEmpty)
         'yearsWorking': int.tryParse(_yearsWorkingC.text.trim()) ?? 0,
       'kvkkAccepted': _kvkkAccepted,
@@ -195,7 +209,15 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         .read(profileProvider.notifier)
         .updateProfile(user.id, fields);
 
-    if (success && mounted) {
+    if (!mounted) return;
+
+    if (success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Profil güncellendi.'),
+          backgroundColor: AppColors.success,
+        ),
+      );
       context.pop();
     }
   }
@@ -208,19 +230,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
     // Başarı/hata mesajları
     ref.listen<ProfileState>(profileProvider, (prev, next) {
+      if (!mounted) return;
       if (next.error != null && next.error != prev?.error) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(next.error!),
             backgroundColor: AppColors.error,
-          ),
-        );
-      }
-      if (next.success != null && next.success != prev?.success) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(next.success!),
-            backgroundColor: AppColors.success,
           ),
         );
       }
@@ -346,6 +361,57 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ),
               _buildTextField(_titleC, 'Unvan', Icons.work_outline),
               _buildDropdown(theme),
+
+              // ── Bilgilerim Picker'ları ─────────────────
+              _buildPickerField(
+                label: 'Hizmet Sınıfı',
+                value: _selectedHizmetSinifi,
+                icon: Icons.account_tree_outlined,
+                onTap: () => _showSearchablePicker(
+                  title: 'Hizmet Sınıfı Seçin',
+                  items: WorkInfoData.hizmetSiniflari,
+                  selectedValue: _selectedHizmetSinifi,
+                  onSelected: (val) => setState(() {
+                    _selectedHizmetSinifi = val;
+                    // Hizmet sınıfı değişince ünvanı sıfırla
+                    if (_selectedUnvan != null &&
+                        !WorkInfoData.getUnvanlar(
+                          val,
+                        ).contains(_selectedUnvan)) {
+                      _selectedUnvan = null;
+                    }
+                  }),
+                ),
+              ),
+              _buildPickerField(
+                label: 'Ünvan (Kadro)',
+                value: _selectedUnvan,
+                icon: Icons.work_history_outlined,
+                onTap: () {
+                  final unvanList = _selectedHizmetSinifi != null
+                      ? WorkInfoData.getUnvanlar(_selectedHizmetSinifi!)
+                      : WorkInfoData.tumUnvanlar;
+                  _showSearchablePicker(
+                    title: 'Ünvan Seçin',
+                    items: unvanList,
+                    selectedValue: _selectedUnvan,
+                    onSelected: (val) => setState(() => _selectedUnvan = val),
+                  );
+                },
+              ),
+              _buildPickerField(
+                label: 'Atama Yöntemi',
+                value: _selectedAtamaYontemi,
+                icon: Icons.swap_horiz_outlined,
+                onTap: () => _showSearchablePicker(
+                  title: 'Atama Yöntemi Seçin',
+                  items: WorkInfoData.atamaYontemleri,
+                  selectedValue: _selectedAtamaYontemi,
+                  onSelected: (val) =>
+                      setState(() => _selectedAtamaYontemi = val),
+                ),
+              ),
+
               _buildTextField(
                 _yearsWorkingC,
                 'Çalışma Süresi (Yıl)',
@@ -549,6 +615,61 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
         ],
         onChanged: (val) => setState(() => _selectedEmploymentType = val),
       ),
+    );
+  }
+
+  // ── Bilgilerim Picker Field ──────────────────────────────
+  Widget _buildPickerField({
+    required String label,
+    required String? value,
+    required IconData icon,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: InputDecorator(
+          decoration: InputDecoration(
+            labelText: label,
+            prefixIcon: Icon(icon, size: 20),
+            suffixIcon: const Icon(Icons.arrow_drop_down, size: 24),
+          ),
+          child: Text(
+            value ?? 'Seçiniz',
+            style: TextStyle(
+              color: value != null ? null : AppColors.textHint,
+              fontSize: 15,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ── Searchable Bottom Sheet Picker ──────────────────────
+  void _showSearchablePicker({
+    required String title,
+    required List<String> items,
+    required String? selectedValue,
+    required ValueChanged<String> onSelected,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return _SearchablePickerSheet(
+          title: title,
+          items: items,
+          selectedValue: selectedValue,
+          onSelected: (val) {
+            onSelected(val);
+            Navigator.pop(ctx);
+          },
+        );
+      },
     );
   }
 
@@ -822,6 +943,164 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+// ──────────────────────────────────────────────────────────────
+// Searchable Picker Bottom Sheet (CitySelector benzeri)
+// ──────────────────────────────────────────────────────────────
+class _SearchablePickerSheet extends StatefulWidget {
+  const _SearchablePickerSheet({
+    required this.title,
+    required this.items,
+    required this.selectedValue,
+    required this.onSelected,
+  });
+
+  final String title;
+  final List<String> items;
+  final String? selectedValue;
+  final ValueChanged<String> onSelected;
+
+  @override
+  State<_SearchablePickerSheet> createState() => _SearchablePickerSheetState();
+}
+
+class _SearchablePickerSheetState extends State<_SearchablePickerSheet> {
+  final _searchC = TextEditingController();
+  List<String> _filtered = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _filtered = widget.items;
+  }
+
+  @override
+  void dispose() {
+    _searchC.dispose();
+    super.dispose();
+  }
+
+  void _onSearch(String query) {
+    setState(() {
+      if (query.isEmpty) {
+        _filtered = widget.items;
+      } else {
+        final q = query.toLowerCase();
+        _filtered = widget.items
+            .where((item) => item.toLowerCase().contains(q))
+            .toList();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      height: MediaQuery.of(context).size.height * 0.85,
+      decoration: BoxDecoration(
+        color: theme.scaffoldBackgroundColor,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      child: Column(
+        children: [
+          // Drag handle
+          const SizedBox(height: 12),
+          Container(
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade400,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Title
+          Text(
+            widget.title,
+            style: theme.textTheme.titleMedium?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          // Search
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _searchC,
+              builder: (ctx, value, _) {
+                return TextField(
+                  controller: _searchC,
+                  autofocus: true,
+                  onChanged: _onSearch,
+                  decoration: InputDecoration(
+                    hintText: 'Arama yapın...',
+                    prefixIcon: const Icon(Icons.search, size: 20),
+                    suffixIcon: value.text.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear, size: 18),
+                            onPressed: () {
+                              _searchC.clear();
+                              _onSearch('');
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 8),
+
+          // List
+          Expanded(
+            child: _filtered.isEmpty
+                ? const Center(child: Text('Sonuç bulunamadı'))
+                : ListView.separated(
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    itemCount: _filtered.length,
+                    separatorBuilder: (_, i) =>
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                    itemBuilder: (_, index) {
+                      final item = _filtered[index];
+                      final isSelected = item == widget.selectedValue;
+                      return ListTile(
+                        title: Text(
+                          item,
+                          style: TextStyle(
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                            color: isSelected ? AppColors.secondary : null,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? Icon(
+                                Icons.check_circle,
+                                color: AppColors.secondary,
+                                size: 22,
+                              )
+                            : null,
+                        onTap: () => widget.onSelected(item),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }

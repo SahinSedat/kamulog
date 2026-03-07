@@ -64,7 +64,7 @@ class BecayisAd {
       case 'rejected':
         return 'Reddedildi';
       case 'pending_edit':
-        return 'Düzenleme Onayında';
+        return 'Düzenleme Onay Aşamasında';
       case 'passive':
         return 'Pasif';
       case 'expired':
@@ -182,6 +182,10 @@ class AdOwner {
     this.lastName,
     this.avatarUrl,
     this.isPremium = false,
+    this.hizmetSinifi,
+    this.unvan,
+    this.istihdamTuru,
+    this.atamaYontemi,
   });
 
   final String id;
@@ -189,6 +193,10 @@ class AdOwner {
   final String? lastName;
   final String? avatarUrl;
   final bool isPremium;
+  final String? hizmetSinifi;
+  final String? unvan;
+  final String? istihdamTuru;
+  final String? atamaYontemi;
 
   String get displayName {
     final first = firstName ?? '';
@@ -204,6 +212,10 @@ class AdOwner {
       lastName: json['lastName'] as String?,
       avatarUrl: json['avatarUrl'] as String?,
       isPremium: json['isPremium'] as bool? ?? false,
+      hizmetSinifi: json['hizmetSinifi'] as String?,
+      unvan: json['unvan'] as String?,
+      istihdamTuru: json['istihdamTuru'] as String?,
+      atamaYontemi: json['atamaYontemi'] as String?,
     );
   }
 
@@ -213,6 +225,10 @@ class AdOwner {
     'lastName': lastName,
     'avatarUrl': avatarUrl,
     'isPremium': isPremium,
+    'hizmetSinifi': hizmetSinifi,
+    'unvan': unvan,
+    'istihdamTuru': istihdamTuru,
+    'atamaYontemi': atamaYontemi,
   };
 }
 

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/constants/work_info_data.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/city_selector.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
@@ -47,6 +49,8 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
     // İlan maliyetini ve rol sayılarını yükle
     Future.microtask(() {
       ref.read(becayisProvider.notifier).loadAds();
+      // Profil tamamlanma kontrolü
+      _checkProfileCompleteness();
     });
   }
 
@@ -59,11 +63,31 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
     if (user.city != null) _currentCityController.text = user.city!;
     if (user.district != null) _currentDistrictController.text = user.district!;
 
-    // Branş — title alanından
-    if (user.title != null) _branchController.text = user.title!;
+    // Branş — önce unvan, yoksa title alanından
+    if (user.unvan != null && user.unvan!.isNotEmpty) {
+      _branchController.text = user.unvan!;
+    } else if (user.title != null) {
+      _branchController.text = user.title!;
+    }
 
-    // Kadro türü
-    if (user.employmentType != null) {
+    // Atama yöntemi — profildeki atamaYontemi
+    if (user.atamaYontemi != null) {
+      _selectedAssignment = user.atamaYontemi;
+    }
+
+    // Kadro türü — istihdamTuru veya employmentType'dan türet
+    if (user.istihdamTuru != null) {
+      final it = user.istihdamTuru!.toLowerCase();
+      if (it.contains('4/d') || it.contains('işçi') || it.contains('isci')) {
+        _selectedRole = 'isci';
+      } else if (it.contains('4/a') || it.contains('memur')) {
+        _selectedRole = 'memur';
+      } else if (it.contains('4/b') ||
+          it.contains('sözleşmeli') ||
+          it.contains('sozlesmeli')) {
+        _selectedRole = 'sozlesmeli';
+      }
+    } else if (user.employmentType != null) {
       final et = user.employmentType!.toLowerCase();
       if (et.contains('isci') || et.contains('işçi')) {
         _selectedRole = 'isci';
@@ -100,6 +124,87 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
         }
       }
     } catch (_) {}
+  }
+
+  /// Profil bilgileri tamamlanmamışsa uyarı göster.
+  void _checkProfileCompleteness() {
+    final user = ref.read(authProvider).currentUser;
+    if (user == null) return;
+
+    final missing = <String>[];
+    if (user.hizmetSinifi == null || user.hizmetSinifi!.isEmpty) {
+      missing.add('Hizmet Sınıfı');
+    }
+    if (user.unvan == null || user.unvan!.isEmpty) {
+      missing.add('Ünvan (Kadro)');
+    }
+    if (user.atamaYontemi == null || user.atamaYontemi!.isEmpty) {
+      missing.add('Atama Yöntemi');
+    }
+
+    if (missing.isEmpty) return;
+
+    // Profil eksik — dialog göster
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          title: const Row(
+            children: [
+              Icon(Icons.warning_amber_rounded, color: Colors.orange, size: 28),
+              SizedBox(width: 8),
+              Text('Profil Eksik'),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'İlan verebilmek için aşağıdaki bilgilerinizi tamamlamanız gerekiyor:',
+                style: TextStyle(fontSize: 14),
+              ),
+              const SizedBox(height: 12),
+              ...missing.map(
+                (m) => Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.circle, size: 6, color: Colors.orange),
+                      const SizedBox(width: 8),
+                      Text(
+                        m,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.pop(); // İlan sayfasından çık
+              },
+              child: const Text('Geri Dön'),
+            ),
+            FilledButton.icon(
+              icon: const Icon(Icons.edit, size: 18),
+              label: const Text('Profili Düzenle'),
+              onPressed: () {
+                Navigator.pop(ctx);
+                context.pop(); // İlan sayfasından çık
+                context.push('/profile/edit'); // Profil düzenlemeye git
+              },
+            ),
+          ],
+        ),
+      );
+    });
   }
 
   @override
@@ -415,13 +520,6 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
   // ── Atama Yöntemi ─────────────────────────────────────────
 
   Widget _buildAssignmentDropdown() {
-    final methods = [
-      {'value': 'khk', 'label': 'KHK (696 Kanun Hükmünde Kararname)'},
-      {'value': 'nakil', 'label': 'Nakil'},
-      {'value': 'becayis', 'label': 'Becayiş (Karşılıklı)'},
-      {'value': 'diger', 'label': 'Diğer'},
-    ];
-
     return DropdownButtonFormField<String>(
       initialValue: _selectedAssignment,
       isExpanded: true,
@@ -431,8 +529,8 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
       ),
       items: [
         const DropdownMenuItem(value: null, child: Text('Seçilmedi')),
-        ...methods.map(
-          (m) => DropdownMenuItem(value: m['value'], child: Text(m['label']!)),
+        ...WorkInfoData.atamaYontemleri.map(
+          (m) => DropdownMenuItem(value: m, child: Text(m)),
         ),
       ],
       onChanged: (val) => setState(() => _selectedAssignment = val),
