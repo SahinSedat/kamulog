@@ -11,6 +11,7 @@ import '../../../../core/widgets/city_selector.dart';
 import '../../../../core/widgets/premium_avatar.dart';
 import '../../../../core/constants/api_endpoints.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../../becayis/data/datasources/becayis_remote_datasource.dart';
 import '../providers/profile_provider.dart';
 
 /// Kamulog V2 — Profil Düzenleme Ekranı.
@@ -37,15 +38,17 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
   late final TextEditingController _institutionC;
   late final TextEditingController _titleC;
   late final TextEditingController _tcKimlikC;
-  late final TextEditingController _yearsWorkingC;
+  late final TextEditingController _customUnvanC;
 
   String? _selectedEmploymentType;
   String? _selectedHizmetSinifi;
   String? _selectedUnvan;
   String? _selectedIstihdamTuru;
   String? _selectedAtamaYontemi;
+  bool _isAriyor = false;
   bool _kvkkAccepted = false;
   bool _userAgreementAccepted = false;
+  List<Map<String, dynamic>> _institutions = [];
 
   @override
   void initState() {
@@ -61,16 +64,31 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _institutionC = TextEditingController(text: user?.institutionName ?? '');
     _titleC = TextEditingController(text: user?.title ?? '');
     _tcKimlikC = TextEditingController(text: user?.tcKimlik ?? '');
-    _yearsWorkingC = TextEditingController(
-      text: user?.yearsWorking != null ? user!.yearsWorking.toString() : '',
-    );
+    _customUnvanC = TextEditingController();
     _selectedEmploymentType = user?.employmentType;
     _selectedHizmetSinifi = user?.hizmetSinifi;
-    _selectedUnvan = user?.unvan;
     _selectedIstihdamTuru = user?.istihdamTuru;
     _selectedAtamaYontemi = user?.atamaYontemi;
+    _isAriyor = user?.isAriyor ?? false;
     _kvkkAccepted = user?.kvkkAccepted ?? false;
     _userAgreementAccepted = user?.userAgreementAccepted ?? false;
+
+    // Ünvan: eğer kayıtlı değer standart listede yoksa 'Diğer' olarak işaretle
+    final storedUnvan = user?.unvan;
+    if (storedUnvan != null && storedUnvan.isNotEmpty) {
+      final allUnvan = _selectedHizmetSinifi != null
+          ? WorkInfoData.getUnvanlar(_selectedHizmetSinifi!)
+          : WorkInfoData.tumUnvanlar;
+      if (allUnvan.contains(storedUnvan)) {
+        _selectedUnvan = storedUnvan;
+      } else {
+        _selectedUnvan = 'Diğer';
+        _customUnvanC.text = storedUnvan;
+      }
+    }
+
+    // Kurum listesini yükle
+    _loadInstitutions();
   }
 
   @override
@@ -84,8 +102,19 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
     _institutionC.dispose();
     _titleC.dispose();
     _tcKimlikC.dispose();
-    _yearsWorkingC.dispose();
+    _customUnvanC.dispose();
     super.dispose();
+  }
+
+  /// Kurumları sunucudan yükle.
+  Future<void> _loadInstitutions() async {
+    try {
+      final datasource = ref.read(becayisRemoteDataSourceProvider);
+      final list = await datasource.getInstitutions();
+      if (mounted) {
+        setState(() => _institutions = list);
+      }
+    } catch (_) {}
   }
 
   Future<void> _pickAndUploadAvatar() async {
@@ -196,11 +225,12 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (_selectedEmploymentType != null)
         'employmentType': _selectedEmploymentType,
       if (_selectedHizmetSinifi != null) 'hizmetSinifi': _selectedHizmetSinifi,
-      if (_selectedUnvan != null) 'unvan': _selectedUnvan,
+      'unvan': _selectedUnvan == 'Diğer'
+          ? _customUnvanC.text.trim()
+          : _selectedUnvan,
       if (_selectedIstihdamTuru != null) 'istihdamTuru': _selectedIstihdamTuru,
       if (_selectedAtamaYontemi != null) 'atamaYontemi': _selectedAtamaYontemi,
-      if (_yearsWorkingC.text.trim().isNotEmpty)
-        'yearsWorking': int.tryParse(_yearsWorkingC.text.trim()) ?? 0,
+      'isAriyor': _isAriyor,
       'kvkkAccepted': _kvkkAccepted,
       'userAgreementAccepted': _userAgreementAccepted,
     };
@@ -351,7 +381,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 
               const SizedBox(height: 24),
 
-              // ── Çalışma Bilgileri ──────────────────────
+              // ── Çalışma Bilgileri ──────────────────────────
               _sectionTitle(theme, 'Çalışma Bilgileri'),
               const SizedBox(height: 12),
               _buildTextField(
@@ -361,6 +391,16 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ),
               _buildTextField(_titleC, 'Unvan', Icons.work_outline),
               _buildDropdown(theme),
+
+              // ── Bakanlık / Kurum (Sunucudan) ───────────
+              _buildPickerField(
+                label: 'Bakanlık / Kurum',
+                value: _institutionC.text.isNotEmpty
+                    ? _institutionC.text
+                    : null,
+                icon: Icons.account_balance_outlined,
+                onTap: () => _showInstitutionPicker(),
+              ),
 
               // ── Bilgilerim Picker'ları ─────────────────
               _buildPickerField(
@@ -375,6 +415,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                     _selectedHizmetSinifi = val;
                     // Hizmet sınıfı değişince ünvanı sıfırla
                     if (_selectedUnvan != null &&
+                        _selectedUnvan != 'Diğer' &&
                         !WorkInfoData.getUnvanlar(
                           val,
                         ).contains(_selectedUnvan)) {
@@ -385,20 +426,35 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               ),
               _buildPickerField(
                 label: 'Ünvan (Kadro)',
-                value: _selectedUnvan,
+                value: _selectedUnvan == 'Diğer'
+                    ? 'Diğer: ${_customUnvanC.text}'
+                    : _selectedUnvan,
                 icon: Icons.work_history_outlined,
                 onTap: () {
                   final unvanList = _selectedHizmetSinifi != null
-                      ? WorkInfoData.getUnvanlar(_selectedHizmetSinifi!)
-                      : WorkInfoData.tumUnvanlar;
+                      ? [
+                          ...WorkInfoData.getUnvanlar(_selectedHizmetSinifi!),
+                          'Diğer',
+                        ]
+                      : [...WorkInfoData.tumUnvanlar, 'Diğer'];
                   _showSearchablePicker(
                     title: 'Ünvan Seçin',
                     items: unvanList,
                     selectedValue: _selectedUnvan,
-                    onSelected: (val) => setState(() => _selectedUnvan = val),
+                    onSelected: (val) => setState(() {
+                      _selectedUnvan = val;
+                      if (val != 'Diğer') _customUnvanC.clear();
+                    }),
                   );
                 },
               ),
+              // Diğer seçildiğinde manuel ünvan girişi
+              if (_selectedUnvan == 'Diğer')
+                _buildTextField(
+                  _customUnvanC,
+                  'Ünvanınızı Yazın',
+                  Icons.edit_outlined,
+                ),
               _buildPickerField(
                 label: 'Atama Yöntemi',
                 value: _selectedAtamaYontemi,
@@ -412,11 +468,23 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                 ),
               ),
 
-              _buildTextField(
-                _yearsWorkingC,
-                'Çalışma Süresi (Yıl)',
-                Icons.access_time_rounded,
-                keyboardType: TextInputType.number,
+              // ── İş Arıyorum Toggle ───────────────────
+              const SizedBox(height: 8),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  'İş Arıyorum',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                subtitle: const Text(
+                  'Profilinizde iş aradığınızı belirtin',
+                  style: TextStyle(fontSize: 12),
+                ),
+                secondary: const Icon(Icons.search_rounded),
+                value: _isAriyor,
+                onChanged: (val) => setState(() => _isAriyor = val),
               ),
 
               const SizedBox(height: 24),
@@ -645,6 +713,107 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  // ── Kurum Seçici (Sunucudan) ────────────────────────────
+  void _showInstitutionPicker() {
+    final searchC = TextEditingController();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final query = searchC.text.toLowerCase();
+            final filtered = query.isEmpty
+                ? _institutions
+                : _institutions.where((i) {
+                    final name = (i['name'] as String?) ?? '';
+                    return name.toLowerCase().contains(query);
+                  }).toList();
+
+            return DraggableScrollableSheet(
+              expand: false,
+              initialChildSize: 0.65,
+              maxChildSize: 0.9,
+              builder: (_, scrollC) => Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    const Text(
+                      'Bakanlık / Kurum Seçin',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: searchC,
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        hintText: 'Kurum ara...',
+                        prefixIcon: const Icon(Icons.search),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        isDense: true,
+                      ),
+                      onChanged: (_) => setSheetState(() {}),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: filtered.isEmpty
+                          ? const Center(child: Text('Sonuç bulunamadı'))
+                          : ListView.separated(
+                              controller: scrollC,
+                              itemCount: filtered.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (_, i) {
+                                final inst = filtered[i];
+                                final name = inst['name'] as String;
+                                final selected = name == _institutionC.text;
+                                return ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    name,
+                                    style: TextStyle(
+                                      fontWeight: selected
+                                          ? FontWeight.w700
+                                          : FontWeight.normal,
+                                      color: selected
+                                          ? AppColors.primary
+                                          : null,
+                                    ),
+                                  ),
+                                  trailing: selected
+                                      ? const Icon(
+                                          Icons.check,
+                                          color: AppColors.primary,
+                                        )
+                                      : null,
+                                  onTap: () {
+                                    setState(() {
+                                      _institutionC.text = name;
+                                    });
+                                    Navigator.pop(ctx);
+                                  },
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

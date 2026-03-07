@@ -383,7 +383,7 @@ class _BecayisDetailScreenState extends ConsumerState<BecayisDetailScreen> {
               final ok = await ref
                   .read(becayisProvider.notifier)
                   .removeListing(ad.id, reason);
-              if (!mounted) return;
+              if (!context.mounted) return;
               if (ok) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(

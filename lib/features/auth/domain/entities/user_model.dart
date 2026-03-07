@@ -23,6 +23,7 @@ class UserModel {
     this.unvan,
     this.istihdamTuru,
     this.atamaYontemi,
+    this.isAriyor = false,
     this.credits = 20,
     this.isPremium = false,
     this.premiumUntil,
@@ -73,6 +74,7 @@ class UserModel {
   final String? unvan;
   final String? istihdamTuru;
   final String? atamaYontemi;
+  final bool isAriyor;
 
   // ─── Adres ──────────────────────────────────────────────────
   final String? city;
@@ -130,6 +132,7 @@ class UserModel {
       unvan: json['unvan'] as String?,
       istihdamTuru: json['istihdamTuru'] as String?,
       atamaYontemi: json['atamaYontemi'] as String?,
+      isAriyor: json['isAriyor'] as bool? ?? false,
       credits: json['credits'] as int? ?? 20,
       isPremium: json['isPremium'] as bool? ?? false,
       premiumUntil: _parseDate(json['premiumUntil']),
@@ -170,6 +173,7 @@ class UserModel {
       'unvan': unvan,
       'istihdamTuru': istihdamTuru,
       'atamaYontemi': atamaYontemi,
+      'isAriyor': isAriyor,
       'credits': credits,
       'isPremium': isPremium,
       'premiumUntil': premiumUntil?.toIso8601String(),
@@ -200,6 +204,7 @@ class UserModel {
     String? unvan,
     String? istihdamTuru,
     String? atamaYontemi,
+    bool? isAriyor,
     int? credits,
     bool? isPremium,
     String? city,
@@ -230,6 +235,7 @@ class UserModel {
       unvan: unvan ?? this.unvan,
       istihdamTuru: istihdamTuru ?? this.istihdamTuru,
       atamaYontemi: atamaYontemi ?? this.atamaYontemi,
+      isAriyor: isAriyor ?? this.isAriyor,
       credits: credits ?? this.credits,
       isPremium: isPremium ?? this.isPremium,
       premiumUntil: premiumUntil,

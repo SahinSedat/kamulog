@@ -132,6 +132,21 @@ class _CreateListingScreenState extends ConsumerState<CreateListingScreen> {
     if (user == null) return;
 
     final missing = <String>[];
+    // İletişim (zorunlu)
+    if (user.firstName == null || user.firstName!.isEmpty) {
+      missing.add('Ad');
+    }
+    if (user.lastName == null || user.lastName!.isEmpty) {
+      missing.add('Soyad');
+    }
+    // Kişisel (zorunlu)
+    if (user.city == null || user.city!.isEmpty) {
+      missing.add('Şehir');
+    }
+    // Çalışma Bilgileri (zorunlu)
+    if (user.employmentType == null || user.employmentType!.isEmpty) {
+      missing.add('Çalışma Türü');
+    }
     if (user.hizmetSinifi == null || user.hizmetSinifi!.isEmpty) {
       missing.add('Hizmet Sınıfı');
     }
