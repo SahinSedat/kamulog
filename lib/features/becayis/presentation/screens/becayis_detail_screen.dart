@@ -7,8 +7,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/premium_avatar.dart';
-import '../../domain/entities/becayis_ad.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
+import '../../domain/entities/becayis_ad.dart';
 import '../providers/becayis_provider.dart';
 
 /// Kamulog V2 — Becayiş İlan Detay Ekranı.
@@ -196,12 +196,29 @@ class _BecayisDetailScreenState extends ConsumerState<BecayisDetailScreen> {
                     label: const Text('İlan Sahibine Mesaj Gönder'),
                     onPressed: () {
                       if (ad.owner != null) {
+                        final currentUserId = ref
+                            .read(authProvider)
+                            .currentUser
+                            ?.id;
+                        if (ad.owner!.id == currentUserId) {
+                          ScaffoldMessenger.of(context)
+                            ..clearSnackBars()
+                            ..showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Kendi ilanınıza mesaj gönderemezsiniz.',
+                                ),
+                              ),
+                            );
+                          return;
+                        }
                         context.pushNamed(
                           'chat-detail',
                           queryParameters: {
                             'conversationId': 'new_${ad.owner!.id}',
                             'userName': ad.owner!.displayName,
                             'userId': ad.owner!.id,
+                            'listingId': ad.id,
                           },
                         );
                       }

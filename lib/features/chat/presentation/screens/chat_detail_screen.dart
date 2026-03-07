@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../domain/entities/chat_message.dart';
 import '../providers/chat_provider.dart';
@@ -16,11 +17,15 @@ class ChatDetailScreen extends ConsumerStatefulWidget {
     required this.conversationId,
     required this.userName,
     required this.userId,
+    this.listingId,
+    this.avatarUrl,
   });
 
   final String conversationId;
   final String userName;
   final String userId;
+  final String? listingId;
+  final String? avatarUrl;
 
   @override
   ConsumerState<ChatDetailScreen> createState() => _ChatDetailScreenState();
@@ -34,6 +39,7 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(chatProvider.notifier).setListingId(widget.listingId);
       ref.read(chatProvider.notifier).loadMessages(widget.conversationId);
     });
   }
@@ -45,19 +51,20 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     super.dispose();
   }
 
-  void _send() async {
+  void _send() {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
     _messageController.clear();
 
-    await ref.read(chatProvider.notifier).sendMessage(text);
+    // Fire-and-forget — optimistic UI anında gösterir, API arka planda çalışır
+    ref.read(chatProvider.notifier).sendMessage(text);
 
-    // En son mesaja kaydır
+    // reverse: true için en alta kaydır = 0.0
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent + 80,
-          duration: const Duration(milliseconds: 300),
+          0.0,
+          duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
         );
       }
@@ -70,22 +77,25 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
     final currentUserId = ref.watch(authProvider).currentUser?.id ?? '';
     final theme = Theme.of(context);
 
-    return Scaffold(
-      appBar: _buildAppBar(theme),
-      body: Column(
-        children: [
-          // ── Mesaj Listesi ────────────────────────────
-          Expanded(
-            child: chatState.isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : chatState.activeMessages.isEmpty
-                ? _buildEmptyChat(theme)
-                : _buildMessages(chatState, currentUserId, theme),
-          ),
+    return GestureDetector(
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Scaffold(
+        appBar: _buildAppBar(theme),
+        body: Column(
+          children: [
+            // ── Mesaj Listesi ────────────────────────────
+            Expanded(
+              child: chatState.isLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : chatState.activeMessages.isEmpty
+                  ? _buildEmptyChat(theme)
+                  : _buildMessages(chatState, currentUserId, theme),
+            ),
 
-          // ── Mesaj Yazma Kutusu ──────────────────────
-          _buildInputBar(chatState, theme),
-        ],
+            // ── Mesaj Yazma Kutusu ──────────────────────
+            _buildInputBar(chatState, theme),
+          ],
+        ),
       ),
     );
   }
@@ -98,10 +108,22 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
         .map((s) => s.isNotEmpty ? s[0].toUpperCase() : '')
         .join();
 
+    // Profil resmi URL
+    String? fullAvatarUrl;
+    if (widget.avatarUrl != null && widget.avatarUrl!.isNotEmpty) {
+      fullAvatarUrl = widget.avatarUrl!.startsWith('http')
+          ? widget.avatarUrl!
+          : '${ApiEndpoints.baseUrl}${widget.avatarUrl!}';
+    }
+
     return AppBar(
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
-        onPressed: () => context.pop(),
+        onPressed: () {
+          // Geri dönerken sohbet listesini güncelle
+          ref.read(chatProvider.notifier).loadConversations();
+          context.pop();
+        },
       ),
       titleSpacing: 0,
       title: Row(
@@ -113,16 +135,35 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
               gradient: AppColors.primaryGradient,
               shape: BoxShape.circle,
             ),
-            child: Center(
-              child: Text(
-                initials,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-              ),
-            ),
+            child: fullAvatarUrl != null
+                ? ClipOval(
+                    child: Image.network(
+                      fullAvatarUrl,
+                      fit: BoxFit.cover,
+                      width: 36,
+                      height: 36,
+                      errorBuilder: (_, _, _) => Center(
+                        child: Text(
+                          initials,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+                  )
+                : Center(
+                    child: Text(
+                      initials,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -192,10 +233,13 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
   ) {
     return ListView.builder(
       controller: _scrollController,
+      reverse: true,
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
       itemCount: chatState.activeMessages.length,
       itemBuilder: (context, index) {
-        final msg = chatState.activeMessages[index];
+        // reverse: true için ters sırayla erişim
+        final msgIndex = chatState.activeMessages.length - 1 - index;
+        final msg = chatState.activeMessages[msgIndex];
         final isMine = msg.senderId == currentUserId;
 
         // Tarih ayracı
@@ -305,17 +349,8 @@ class _ChatDetailScreenState extends ConsumerState<ChatDetailScreen> {
               shape: BoxShape.circle,
             ),
             child: IconButton(
-              onPressed: chatState.isSending ? null : _send,
-              icon: chatState.isSending
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation(Colors.white),
-                      ),
-                    )
-                  : const Icon(Icons.send_rounded, color: Colors.white),
+              onPressed: _send,
+              icon: const Icon(Icons.send_rounded, color: Colors.white),
               iconSize: 22,
             ),
           ),

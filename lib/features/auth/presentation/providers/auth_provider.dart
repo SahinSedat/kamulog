@@ -5,6 +5,7 @@ import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/secure_storage_service.dart';
 import '../../data/datasources/auth_remote_datasource.dart';
 import '../../domain/entities/user_model.dart';
+import '../../../chat/presentation/providers/chat_provider.dart';
 
 // ──────────────────────────────────────────────────────────────
 // Infrastructure Providers
@@ -80,10 +81,12 @@ class AuthState {
 // ──────────────────────────────────────────────────────────────
 
 class AuthNotifier extends StateNotifier<AuthState> {
-  AuthNotifier(this._dataSource, this._storage) : super(const AuthState());
+  AuthNotifier(this._dataSource, this._storage, this._ref)
+    : super(const AuthState());
 
   final AuthRemoteDataSource _dataSource;
   final SecureStorageService _storage;
+  final Ref _ref;
 
   // ── App açılışında token var mı kontrol et ─────────────────
 
@@ -232,6 +235,8 @@ class AuthNotifier extends StateNotifier<AuthState> {
   // ── Çıkış ─────────────────────────────────────────────────
 
   Future<void> logout() async {
+    // SSE bağlantısını kapat
+    _ref.read(chatProvider.notifier).disconnectSSE();
     await _storage.clearAll();
     state = const AuthState();
   }
@@ -265,5 +270,6 @@ final authProvider = StateNotifierProvider<AuthNotifier, AuthState>((ref) {
   return AuthNotifier(
     ref.watch(authRemoteDataSourceProvider),
     ref.watch(secureStorageProvider),
+    ref,
   );
 });

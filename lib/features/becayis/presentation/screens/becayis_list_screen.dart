@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../auth/presentation/providers/auth_provider.dart';
 import '../providers/becayis_provider.dart';
 import '../widgets/becayis_card.dart';
 
@@ -241,6 +242,7 @@ class _BecayisListScreenState extends ConsumerState<BecayisListScreen> {
                           ad: ad,
                           onTap: () => context.push('/becayis/detail/${ad.id}'),
                           isFavorite: state.favoriteIds.contains(ad.id),
+                          currentUserId: ref.read(authProvider).currentUser?.id,
                           onFavorite: () => ref
                               .read(becayisProvider.notifier)
                               .toggleFavorite(ad.id),

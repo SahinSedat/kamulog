@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/constants/api_endpoints.dart';
 import '../../domain/entities/conversation.dart';
 import '../providers/chat_provider.dart';
 
@@ -103,6 +104,8 @@ class _ChatListScreenState extends ConsumerState<ChatListScreen> {
                 'conversationId': conv.id,
                 'userName': conv.targetUser.name,
                 'userId': conv.targetUser.id,
+                if (conv.targetUser.avatarUrl != null)
+                  'avatarUrl': conv.targetUser.avatarUrl!,
               },
             ),
           );
@@ -230,11 +233,17 @@ class _ConversationTile extends StatelessWidget {
           ),
         ],
       ),
-      child: conversation.targetUser.avatarUrl != null
+      child:
+          conversation.targetUser.avatarUrl != null &&
+              conversation.targetUser.avatarUrl!.isNotEmpty
           ? ClipOval(
               child: Image.network(
-                conversation.targetUser.avatarUrl!,
+                conversation.targetUser.avatarUrl!.startsWith('http')
+                    ? conversation.targetUser.avatarUrl!
+                    : '${ApiEndpoints.baseUrl}${conversation.targetUser.avatarUrl!}',
                 fit: BoxFit.cover,
+                width: 52,
+                height: 52,
                 errorBuilder: (_, _, _) => Center(
                   child: Text(
                     initials,

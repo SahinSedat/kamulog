@@ -20,6 +20,7 @@ import '../../features/profile/presentation/screens/my_listings_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/chat/presentation/screens/chat_list_screen.dart';
 import '../../features/chat/presentation/screens/chat_detail_screen.dart';
+import '../../features/chat/presentation/providers/chat_provider.dart';
 import '../theme/app_colors.dart';
 
 /// Kamulog V2 — Uygulama yönlendirici.
@@ -166,10 +167,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               state.uri.queryParameters['conversationId'] ?? '';
           final userName = state.uri.queryParameters['userName'] ?? 'Kullanıcı';
           final userId = state.uri.queryParameters['userId'] ?? '';
+          final listingId = state.uri.queryParameters['listingId'];
+          final avatarUrl = state.uri.queryParameters['avatarUrl'];
           return ChatDetailScreen(
             conversationId: conversationId,
             userName: userName,
             userId: userId,
+            listingId: listingId,
+            avatarUrl: avatarUrl,
           );
         },
       ),
@@ -223,6 +228,7 @@ class _SplashScreenState extends ConsumerState<_SplashScreen>
       await Future.wait<void>([
         Future<void>.delayed(const Duration(milliseconds: 2000)),
         ref.read(becayisProvider.notifier).loadAds(),
+        ref.read(chatProvider.notifier).connectSSE(),
       ]);
     } else {
       await Future.delayed(const Duration(milliseconds: 2000));

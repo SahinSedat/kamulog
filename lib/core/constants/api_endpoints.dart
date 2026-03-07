@@ -38,11 +38,12 @@ abstract final class ApiEndpoints {
   static const String notifications = '/api/notifications';
   static const String subscriptionPlans = '/api/subscriptions/plans';
 
-  // ─── Chat Modülü ──────────────────────────────────────────
-  static const String chatConversations = '/api/chat/conversations';
-  static String chatMessages(String convId) =>
-      '/api/chat/conversations/$convId/messages';
-  static String chatMarkRead(String convId) =>
-      '/api/chat/conversations/$convId/read';
-  static const String chatReport = '/api/chat/report';
+  // ─── Chat / Conversations Modülü ───────────────────────────
+  static const String conversations = '/api/conversations';
+  static String conversationMessages(String convId) =>
+      '/api/conversations/$convId/messages';
+  static const String chatReport = '/api/report';
+
+  // ─── SSE (Gerçek Zamanlı) ─────────────────────────────────
+  static const String messagesStream = '/api/messages/stream';
 }

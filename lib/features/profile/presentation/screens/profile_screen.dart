@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_colors.dart';
+import '../../../chat/presentation/providers/chat_provider.dart';
 import '../../../../core/widgets/premium_avatar.dart';
 import '../../../auth/presentation/providers/auth_provider.dart';
 import '../../../becayis/presentation/providers/becayis_provider.dart';
@@ -63,12 +64,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 12),
 
             // ── Mesajlarım ─────────────────────────────
-            _ActionCard(
-              icon: Icons.chat_bubble_outline_rounded,
-              color: AppColors.secondary,
-              title: 'Mesajlarım',
-              subtitle: 'Sohbetlerinizi görüntüleyin',
-              onTap: () => context.push('/chat'),
+            Consumer(
+              builder: (context, ref, _) {
+                final chatState = ref.watch(chatProvider);
+                final totalUnread = chatState.conversations.fold<int>(
+                  0,
+                  (sum, c) => sum + c.unreadCount,
+                );
+                return _ActionCard(
+                  icon: Icons.chat_bubble_outline_rounded,
+                  color: AppColors.secondary,
+                  title: 'Mesajlarım',
+                  subtitle: 'Sohbetlerinizi görüntüleyin',
+                  badge: totalUnread > 0 ? totalUnread : null,
+                  onTap: () => context.push('/chat'),
+                );
+              },
             ),
 
             const SizedBox(height: 12),
@@ -269,6 +280,7 @@ class _ActionCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.badge,
   });
 
   final IconData icon;
@@ -276,6 +288,7 @@ class _ActionCard extends StatelessWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final int? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -293,14 +306,44 @@ class _ActionCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 22),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: color, size: 22),
+                ),
+                if (badge != null)
+                  Positioned(
+                    top: -4,
+                    right: -4,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        color: AppColors.error,
+                        shape: BoxShape.circle,
+                      ),
+                      constraints: const BoxConstraints(
+                        minWidth: 18,
+                        minHeight: 18,
+                      ),
+                      child: Text(
+                        badge! > 99 ? '99+' : '$badge',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+              ],
             ),
             const SizedBox(width: 14),
             Expanded(

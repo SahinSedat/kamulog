@@ -16,12 +16,14 @@ class BecayisCard extends StatelessWidget {
     required this.onTap,
     this.onFavorite,
     this.isFavorite = false,
+    this.currentUserId,
   });
 
   final BecayisAd ad;
   final VoidCallback onTap;
   final VoidCallback? onFavorite;
   final bool isFavorite;
+  final String? currentUserId;
 
   @override
   Widget build(BuildContext context) {
@@ -363,12 +365,23 @@ class BecayisCard extends StatelessWidget {
         GestureDetector(
           onTap: () {
             if (ad.owner != null) {
+              if (currentUserId != null && ad.owner!.id == currentUserId) {
+                ScaffoldMessenger.of(context)
+                  ..clearSnackBars()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text('Kendi ilanınıza mesaj gönderemezsiniz.'),
+                    ),
+                  );
+                return;
+              }
               context.pushNamed(
                 'chat-detail',
                 queryParameters: {
                   'conversationId': 'new_${ad.owner!.id}',
                   'userName': ad.owner!.displayName,
                   'userId': ad.owner!.id,
+                  'listingId': ad.id,
                 },
               );
             }

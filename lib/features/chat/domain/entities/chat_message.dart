@@ -39,14 +39,21 @@ class ChatMessage {
   final DateTime createdAt;
 
   factory ChatMessage.fromJson(Map<String, dynamic> json) {
+    // Sunucu bazen { message: {...} } wrapper ile döner
+    final data =
+        json.containsKey('message') && json['message'] is Map<String, dynamic>
+        ? json['message'] as Map<String, dynamic>
+        : json;
+
     return ChatMessage(
-      id: json['id'] as String? ?? '',
-      conversationId: json['conversationId'] as String? ?? '',
-      senderId: json['senderId'] as String? ?? '',
-      content: json['content'] as String? ?? '',
-      status: MessageStatus.fromString(json['status'] as String?),
+      id: data['id'] as String? ?? '',
+      conversationId: data['conversationId'] as String? ?? '',
+      senderId: data['senderId'] as String? ?? '',
+      // Sunucu 'text' veya 'content' olarak dönebilir
+      content: data['content'] as String? ?? data['text'] as String? ?? '',
+      status: MessageStatus.fromString(data['status'] as String?),
       createdAt:
-          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+          DateTime.tryParse(data['createdAt'] as String? ?? '') ??
           DateTime.now(),
     );
   }
